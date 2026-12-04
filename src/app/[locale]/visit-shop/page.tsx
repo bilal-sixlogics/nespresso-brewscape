@@ -181,7 +181,7 @@ export default function VisitShopPage() {
                             },
                             {
                                 heading: 'Nous contacter',
-                                body: 'Par téléphone au +33 6 03 84 11 94 ou par email à boutique@cafrezzo.com. Nous répondons aux demandes écrites sous 24 heures ouvrables.',
+                                body: 'Par téléphone au 01 86 90 48 38 ou par email à boutique@cafrezzo.com. Nous répondons aux demandes écrites sous 24 heures ouvrables.',
                             },
                         ]}
                         links={[
