@@ -21,7 +21,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { GoogleAnalytics } from '@/components/GoogleAnalytics';
 import { ConversionTracking } from '@/components/ConversionTracking';
 import { ConsentProvider } from '@/context/ConsentContext';
-import { LazyCookieConsentBanner, LazyLoginModal } from '@/components/LazyOverlays';
+import { LazyAddedToCartDialog, LazyCookieConsentBanner, LazyLoginModal } from '@/components/LazyOverlays';
 import { MotionProvider } from '@/components/MotionProvider';
 import { LOCALES, LOCALE_META, isLocale, type Locale } from '@/lib/i18n';
 
@@ -111,6 +111,7 @@ export default async function RootLayout({
                         {children}
                       </SiteChrome>
                       <LazyLoginModal />
+                      <LazyAddedToCartDialog />
                     </RecentlyViewedProvider>
                   </NotificationsProvider>
                 </WishlistProvider>

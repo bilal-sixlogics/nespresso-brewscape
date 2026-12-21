@@ -72,6 +72,22 @@ interface CartContextType {
     updateQuantity: (productId: string | number, saleUnitId: string | number, quantity: number) => void;
     clearCart: () => void;
     syncCartToBackend: () => Promise<void>;
+
+    // Most recent add, drives the "added to cart" prompt. `key` changes on
+    // every add so adding the same item twice re-opens the prompt.
+    lastAdded: LastAdded | null;
+    dismissLastAdded: () => void;
+    // "Continue shopping" from the prompt: dismisses it and bumps the signal,
+    // which open product panels watch so they close as well.
+    continueShopping: () => void;
+    continueShoppingSignal: number;
+}
+
+export interface LastAdded {
+    key: number;
+    product: Product;
+    saleUnit: SaleUnit;
+    quantity: number;
 }
 
 // ─── Context & Provider ────────────────────────────────────────────────────
@@ -90,6 +106,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const [shippingOptions, setShippingOptions] = useState<ShippingMethod[]>([]);
     const [selectedShipping, setSelectedShipping] = useState<ShippingMethod | null>(null);
     const [shippingLoading, setShippingLoading] = useState(true);
+    const [lastAdded, setLastAdded] = useState<LastAdded | null>(null);
+    const [continueShoppingSignal, setContinueShoppingSignal] = useState(0);
 
     // ─── Load cart from localStorage on client mount (SSR-safe) ──────────
     useEffect(() => {
@@ -172,6 +190,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // Tracked here rather than at each button so quick-add on cards, the
         // PDP and the side panel all report identically.
         trackAddToCart(toTrackedItem(product, saleUnit, Math.min(quantity, maxStock)));
+        setLastAdded({ key: Date.now(), product, saleUnit, quantity: Math.min(quantity, maxStock) });
 
         setItems(prev => {
             const existingIdx = prev.findIndex(
@@ -287,6 +306,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setPromoError(null);
     }, []);
 
+    const dismissLastAdded = useCallback(() => setLastAdded(null), []);
+    const continueShopping = useCallback(() => {
+        setLastAdded(null);
+        setContinueShoppingSignal(n => n + 1);
+    }, []);
+
     const setShipping = useCallback((method: ShippingMethod) => {
         setSelectedShipping(method);
     }, []);
@@ -300,6 +325,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             applyPromoCode, removePromoCode,
             selectedShipping, setShipping, shippingOptions, shippingLoading,
             addToCart, removeFromCart, updateQuantity, clearCart, syncCartToBackend,
+            lastAdded, dismissLastAdded, continueShopping, continueShoppingSignal,
         }}>
             {children}
         </CartContext.Provider>

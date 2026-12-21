@@ -39,26 +39,40 @@ import React from 'react';
  * Props:
  *   content  – the raw string from the product data
  *   size     – 'card' (compact) | 'panel' (medium) | 'page' (full, default)
+ *   tone     – 'dark' (light text for dark backgrounds, default)
+ *              | 'light' (dark text for sand/light backgrounds)
  */
+
+type Tone = 'dark' | 'light';
+
+// Text colours per background. Without this the sand text vanished on the
+// sand-coloured description accordion in the product panel.
+const TONES: Record<Tone, { strong: string; body: string; heading: string; rule: string }> = {
+    dark: { strong: 'text-sand', body: 'text-sand/70', heading: 'text-sand', rule: 'border-sand/15' },
+    light: { strong: 'text-ink', body: 'text-ink/75', heading: 'text-ink', rule: 'border-cocoa/15' },
+};
 
 interface RichTextProps {
     content: string;
     size?: 'card' | 'panel' | 'page';
+    tone?: Tone;
 }
 
-function parseInline(text: string): React.ReactNode[] {
+function parseInline(text: string, strongClass: string): React.ReactNode[] {
     // Replace **bold** with <strong>
     const parts = text.split(/(\*\*[^*]+\*\*)/g);
     return parts.map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) {
-            return <strong key={i} className="font-bold text-sand">{part.slice(2, -2)}</strong>;
+            return <strong key={i} className={`font-bold ${strongClass}`}>{part.slice(2, -2)}</strong>;
         }
         return part;
     });
 }
 
-export function RichText({ content, size = 'page' }: RichTextProps) {
+export function RichText({ content, size = 'page', tone = 'dark' }: RichTextProps) {
     if (!content) return null;
+
+    const c = TONES[tone];
 
     const lines = content.split('\n');
     const elements: React.ReactNode[] = [];
@@ -69,8 +83,8 @@ export function RichText({ content, size = 'page' }: RichTextProps) {
         if (text) {
             elements.push(
                 <p key={`p-${elements.length}`}
-                    className={`text-sand/70 leading-relaxed ${size === 'page' ? 'text-base' : size === 'panel' ? 'text-sm' : 'text-xs'}`}>
-                    {parseInline(text)}
+                    className={`${c.body} leading-relaxed ${size === 'page' ? 'text-base' : size === 'panel' ? 'text-sm' : 'text-xs'}`}>
+                    {parseInline(text, c.strong)}
                 </p>
             );
         }
@@ -90,7 +104,7 @@ export function RichText({ content, size = 'page' }: RichTextProps) {
         // Horizontal rule
         if (trimmed === '---') {
             flushParagraph();
-            elements.push(<hr key={`hr-${i}`} className="border-sand/15 my-3" />);
+            elements.push(<hr key={`hr-${i}`} className={`${c.rule} my-3`} />);
             continue;
         }
 
@@ -100,7 +114,7 @@ export function RichText({ content, size = 'page' }: RichTextProps) {
             const text = trimmed.slice(3);
             elements.push(
                 <h3 key={`h2-${i}`}
-                    className={`font-bold uppercase tracking-widest text-sand mt-4 mb-2 ${size === 'page' ? 'text-sm' : 'text-[10px]'}`}>
+                    className={`font-bold uppercase tracking-widest ${c.heading} mt-4 mb-2 ${size === 'page' ? 'text-sm' : 'text-[10px]'}`}>
                     {text}
                 </h3>
             );
@@ -113,7 +127,7 @@ export function RichText({ content, size = 'page' }: RichTextProps) {
             const text = trimmed.slice(4);
             elements.push(
                 <h4 key={`h3-${i}`}
-                    className={`font-semibold text-sand mt-3 mb-1 ${size === 'page' ? 'text-sm' : 'text-xs'}`}>
+                    className={`font-semibold ${c.heading} mt-3 mb-1 ${size === 'page' ? 'text-sm' : 'text-xs'}`}>
                     {text}
                 </h4>
             );
@@ -129,8 +143,8 @@ export function RichText({ content, size = 'page' }: RichTextProps) {
                     <span className={`shrink-0 flex items-center justify-center rounded-full bg-gold/15 text-gold font-black ${size === 'page' ? 'w-5 h-5 text-[10px] mt-0.5' : 'w-4 h-4 text-[9px] mt-0.5'}`}>
                         ✓
                     </span>
-                    <span className={`text-sand/70 leading-snug ${size === 'page' ? 'text-sm' : 'text-xs'}`}>
-                        {parseInline(text)}
+                    <span className={`${c.body} leading-snug ${size === 'page' ? 'text-sm' : 'text-xs'}`}>
+                        {parseInline(text, c.strong)}
                     </span>
                 </div>
             );
@@ -144,8 +158,8 @@ export function RichText({ content, size = 'page' }: RichTextProps) {
             elements.push(
                 <div key={`ul-${i}`} className="flex items-start gap-2.5 my-0.5">
                     <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-gold mt-2" />
-                    <span className={`text-sand/70 leading-snug ${size === 'page' ? 'text-sm' : 'text-xs'}`}>
-                        {parseInline(text)}
+                    <span className={`${c.body} leading-snug ${size === 'page' ? 'text-sm' : 'text-xs'}`}>
+                        {parseInline(text, c.strong)}
                     </span>
                 </div>
             );

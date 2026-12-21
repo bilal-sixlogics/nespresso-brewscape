@@ -105,10 +105,21 @@ interface ProductDetailPanelProps {
 }
 
 export function ProductDetailPanel({ product, onClose }: ProductDetailPanelProps) {
-    const { addToCart } = useCart();
+    const { addToCart, continueShoppingSignal } = useCart();
     const { t } = useLanguage();
     const formatPrice = useFormatPrice();
     const router = useRouter();
+
+    // "Continue shopping" in the added-to-cart prompt closes this panel too,
+    // returning the shopper straight to the listing. Compared against the
+    // value at mount so an earlier click never closes a newly opened panel.
+    const initialSignal = React.useRef(continueShoppingSignal);
+    React.useEffect(() => {
+        if (continueShoppingSignal !== initialSignal.current) {
+            initialSignal.current = continueShoppingSignal;
+            if (product) onClose();
+        }
+    }, [continueShoppingSignal, onClose, product]);
     const [quantity, setQuantity] = useState(1);
     const [isAdded, setIsAdded] = useState(false);
     const [isRedirecting, setIsRedirecting] = useState(false);
@@ -352,7 +363,7 @@ export function ProductDetailPanel({ product, onClose }: ProductDetailPanelProps
                                 {displayDesc && (
                                     <div className="pt-2">
                                         <Accordion title={t('productDescription')}>
-                                            <RichText content={displayDesc} size="panel" />
+                                            <RichText content={displayDesc} size="panel" tone="light" />
                                         </Accordion>
                                     </div>
                                 )}

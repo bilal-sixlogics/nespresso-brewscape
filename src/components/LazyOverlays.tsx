@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
 import { useConsent } from '@/context/ConsentContext';
+import { useCart } from '@/store/CartContext';
 
 /**
  * Site-wide overlays, loaded on demand.
@@ -27,6 +28,11 @@ const CookieConsentBanner = dynamic(
     { ssr: false },
 );
 
+const AddedToCartDialog = dynamic(
+    () => import('@/components/ui/AddedToCartDialog').then(m => m.AddedToCartDialog),
+    { ssr: false },
+);
+
 export function LazyLoginModal() {
     const { isLoginModalOpen } = useAuth();
     const [needed, setNeeded] = useState(false);
@@ -43,4 +49,12 @@ export function LazyCookieConsentBanner() {
     // returning visitors who already chose should never download the banner.
     if (resolved && consent === 'unknown' && !needed) setNeeded(true);
     return needed ? <CookieConsentBanner /> : null;
+}
+
+export function LazyAddedToCartDialog() {
+    const { lastAdded } = useCart();
+    const [needed, setNeeded] = useState(false);
+    // Downloaded on the first add to cart, then kept mounted.
+    if (lastAdded && !needed) setNeeded(true);
+    return needed ? <AddedToCartDialog /> : null;
 }
