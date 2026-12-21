@@ -322,6 +322,11 @@ function BlogSection() {
 
   if (posts.length === 0) return null;
 
+  // Repeat a short list so one copy is always wider than the viewport;
+  // otherwise a blank stretch would scroll past before the loop restarts.
+  const loopPosts: ApiBlogPost[] = [];
+  while (loopPosts.length < 8) loopPosts.push(...posts);
+
   return (
     <section className="bg-ink py-16 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden grain-overlay border-t border-sand/10">
       <div className="max-w-[1400px] mx-auto relative z-10">
@@ -345,69 +350,90 @@ function BlogSection() {
             {language === 'fr' ? 'Voir tout' : 'View All'} <ArrowRight size={11} />
           </Link>
         </div>
+      </div>
 
-        {/* Four across on desktop so eight posts fill two complete rows; two on
-            tablet, one on mobile — every breakpoint divides evenly into eight. */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 sm:gap-y-12">
-          {posts.map((post, i) => (
-            <motion.div
-              key={post.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              // Stagger within the row, not across all eight — otherwise the
-              // last card is still animating three-quarters of a second in.
-              transition={{ duration: 0.6, delay: (i % 4) * 0.08 }}
-              className="h-full"
+      {/* Infinite, slow marquee. The list is rendered twice back to back and
+          the track slides by -50% (one copy's width), so the loop is seamless.
+          Each card carries its own right padding instead of a flex gap, so the
+          two copies are exactly equal and the -50% lands on the seam. Pauses
+          on hover and keyboard focus; under prefers-reduced-motion the
+          animation stops and the single copy becomes a normal swipe row. */}
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-60px" }}
+        transition={{ duration: 0.6 }}
+        className="relative z-10 overflow-hidden motion-reduce:overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+      >
+        <div
+          className="marquee-track"
+          style={{ animationDuration: `${loopPosts.length * 7}s` }}
+        >
+          {[0, 1].map(copy => (
+            <div
+              key={copy}
+              className={`flex ${copy === 1 ? 'motion-reduce:hidden' : ''}`}
+              aria-hidden={copy === 1 ? true : undefined}
             >
-              <Link href={`/journal/${post.slug}`} className="group flex flex-col h-full">
-                <div className="rounded-[20px] overflow-hidden mb-4 aspect-[4/3] relative shadow-lg">
-                  {post.featured_image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={post.featured_image}
-                      alt={post.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-sand flex items-center justify-center text-4xl">☕</div>
-                  )}
-                  <div className="absolute top-3 left-3 right-3">
-                    <span className="inline-block max-w-full truncate bg-sand/90 backdrop-blur-sm text-ink text-[9px] font-bold tracking-widest uppercase px-2.5 py-1 rounded-full">
-                      {post.category}
-                    </span>
-                  </div>
-                  <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/15 transition-colors duration-500" />
+              {loopPosts.map((post, i) => (
+                <div key={`${copy}-${i}`} className="w-[280px] sm:w-[320px] lg:w-[340px] flex-shrink-0 pr-6">
+                  <Link
+                    href={`/journal/${post.slug}`}
+                    tabIndex={copy === 1 ? -1 : undefined}
+                    className="group flex flex-col h-full"
+                  >
+                    <div className="rounded-[20px] overflow-hidden mb-4 aspect-[4/3] relative shadow-lg">
+                      {post.featured_image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={post.featured_image}
+                          alt={copy === 1 ? '' : post.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-sand flex items-center justify-center text-4xl">☕</div>
+                      )}
+                      <div className="absolute top-3 left-3 right-3">
+                        <span className="inline-block max-w-full truncate bg-sand/90 backdrop-blur-sm text-ink text-[9px] font-bold tracking-widest uppercase px-2.5 py-1 rounded-full">
+                          {post.category}
+                        </span>
+                      </div>
+                      <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/15 transition-colors duration-500" />
+                    </div>
+
+                    {post.published_at && (
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold text-cocoa mb-2 uppercase tracking-widest">
+                        <Calendar size={11} />
+                        {new Date(post.published_at).toLocaleDateString(BLOG_DATE_LOCALE[language] ?? 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </div>
+                    )}
+
+                    <h3 className="font-display text-lg sm:text-xl uppercase tracking-tight text-sand mb-2 leading-tight line-clamp-2 min-h-[2.75rem] sm:min-h-[3.1rem] group-hover:text-gold transition-colors">
+                      {post.title}
+                    </h3>
+
+                    {post.excerpt && (
+                      <p className="text-sand/60 text-[13px] leading-relaxed line-clamp-2 mb-4">
+                        {post.excerpt}
+                      </p>
+                    )}
+
+                    {/* mt-auto, not flex-1 on the excerpt: a post without one
+                        still pins its link to the bottom, so all CTAs align. */}
+                    <div className="flex items-center gap-2 mt-auto text-[11px] font-bold tracking-widest uppercase text-gold">
+                      {t('readMore')}
+                      <ArrowRight size={13} className="transform group-hover:translate-x-1.5 transition-transform duration-300" />
+                    </div>
+                  </Link>
                 </div>
-
-                {post.published_at && (
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-cocoa mb-2 uppercase tracking-widest">
-                    <Calendar size={11} />
-                    {new Date(post.published_at).toLocaleDateString(BLOG_DATE_LOCALE[language] ?? 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </div>
-                )}
-
-                <h3 className="font-display text-lg sm:text-xl uppercase tracking-tight text-sand mb-2 leading-tight line-clamp-2 min-h-[2.75rem] sm:min-h-[3.1rem] group-hover:text-gold transition-colors">
-                  {post.title}
-                </h3>
-
-                {post.excerpt && (
-                  <p className="text-sand/60 text-[13px] leading-relaxed line-clamp-2 mb-4">
-                    {post.excerpt}
-                  </p>
-                )}
-
-                {/* mt-auto, not flex-1 on the excerpt: a post without one still
-                    pins its link to the bottom, so all four CTAs align. */}
-                <div className="flex items-center gap-2 mt-auto text-[11px] font-bold tracking-widest uppercase text-gold">
-                  {t('readMore')}
-                  <ArrowRight size={13} className="transform group-hover:translate-x-1.5 transition-transform duration-300" />
-                </div>
-              </Link>
-            </motion.div>
+              ))}
+            </div>
           ))}
         </div>
+      </motion.div>
 
+      <div className="max-w-[1400px] mx-auto relative z-10">
         <div className="flex md:hidden justify-center mt-10">
           <Link href="/journal" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gold border border-gold px-7 py-3.5 rounded-full">
             {language === 'fr' ? 'Voir tous les articles' : 'View All Articles'} <ArrowRight size={11} />
