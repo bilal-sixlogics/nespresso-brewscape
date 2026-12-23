@@ -31,6 +31,13 @@ export const GA_MEASUREMENT_ID =
     process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-MNS5LYCQ5H';
 
 /**
+ * Google Tag Manager container. Loaded alongside GA, under the same consent
+ * and production gates (see components/GoogleAnalytics.tsx). Override per
+ * environment with NEXT_PUBLIC_GTM_ID; set it to an empty string to disable.
+ */
+export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-KLV7VJJN';
+
+/**
  * Whether the GA tag should be rendered at all.
  *
  * Excludes development so local browsing does not pollute production
